@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fa">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORDLE ✨</title>
+<style>
+  body { font-family: sans-serif; text-align: center; background: #0d0d0d; color: #fff; padding: 20px; overflow-x: hidden; }
+
+  h1.title { font-size: 48px; margin-top: 20px; position: relative; animation: glitch 1s infinite; }
+
+  @keyframes glitch {
+    0% { text-shadow: 2px 2px #ff00c1, -2px -2px #00fff9; }
+    20% { text-shadow: -2px 2px #ff00c1, 2px -2px #00fff9; }
+    40% { text-shadow: 2px -2px #ff00c1, -2px 2px #00fff9; }
+    60% { text-shadow: -2px -2px #ff00c1, 2px 2px #00fff9; }
+    80% { text-shadow: 2px 2px #ff00c1, -2px -2px #00fff9; }
+    100% { text-shadow: -2px 2px #ff00c1, 2px -2px #00fff9; }
+  }
+
+  #intro { background: #111422; padding: 18px; margin-bottom: 20px; border-radius: 12px; width: 90%; max-width: 520px; margin-left: auto; margin-right: auto; box-shadow: 0 0 15px #5be2ff60; font-size: 18px; line-height: 28px; }
+
+  #board { margin-top: 20px; display: flex; flex-direction: column; gap: 5px; }
+  .row { display: flex; justify-content: center; gap: 5px; }
+  .cell { width: 50px; height: 50px; border: 2px solid #555; border-radius: 6px; font-size: 22px; line-height: 50px; text-align: center; background: #1a1a1a; color: white; }
+  .green { background: #00c853; }
+  .yellow { background: #ffd600; color: black; }
+  .gray { background: #424242; }
+
+  input { font-size: 22px; width: 220px; padding: 5px; text-transform: uppercase; border-radius: 6px; border: none; }
+  button { font-size: 20px; padding: 7px 20px; border-radius: 6px; border: none; background: #00e5ff; color: black; margin: 5px; }
+
+  #message { margin-top: 20px; font-size: 22px; }
+
+  @media (max-width: 600px) {
+    h1.title { font-size: 36px; }
+    .cell { width: 40px; height: 40px; line-height: 40px; font-size: 18px; }
+    input { width: 180px; font-size: 18px; }
+    button { font-size: 18px; padding: 5px 15px; }
+  }
+</style>
+</head>
+<body>
+
+<h1 class="title">WORDLE</h1>
+<div id="intro">🎮 <br>یک کلمه ۶ حرفی انگلیسی حدس بزن<br><br>رنگ‌ها راهنمایت می‌شوند<br>🟩 درست در جای درست<br>🟨 حرف درست در جای اشتباه<br>⬛ حرف اشتباه<br><br><button onclick="startGame()">شروع بازی</button></div>
+<p id="hint">تلاش‌ها: 6 | هینت‌ها: 2</p>
+<input type="text" id="guess" maxlength="6" oninput="allowOnlyEnglish(this)" style="display:none;">
+<button onclick="submitGuess()" id="guessBtn" style="display:none;">حدس بزن</button>
+<button onclick="useHint()" id="hintBtn" style="display:inline-block">هینت (2)</button>
+<div id="board"></div>
+<div id="message"></div>
+
+<script>
+const target = "GLITCH";
+let attempts = [];
+let hintsRemaining = 2;
+
+function startGame(){
+  document.getElementById('intro').style.display='none';
+  document.getElementById('guess').style.display='inline-block';
+  document.getElementById('guessBtn').style.display='inline-block';
+  updateHintButton();
+}
+
+function allowOnlyEnglish(input){
+  input.value = input.value.replace(/[^A-Za-z]/g, '');
+}
+
+function submitGuess(){
+  const input = document.getElementById("guess");
+  let guess = input.value.toUpperCase();
+  if(guess.length !== target.length){ alert('حدس باید 6 حرف باشد!'); return; }
+  attempts.push(guess);
+  renderBoard(guess);
+  input.value=''; input.focus();
+  if(guess === target) endGame(true);
+  else if(attempts.length >= 6) endGame(false);
+}
+
+function useHint(){
+  if(hintsRemaining <= 0){ alert('هینتی باقی نمانده!'); return; }
+  if(hintsRemaining === 2) alert('هینت: این کلمه یک حرف T دارد! 🔢');
+  if(hintsRemaining === 1) alert('هینت: حرف دوم این کلمه = L');
+  hintsRemaining--;
+  updateHintButton();
+}
+
+function updateHintButton(){
+  const btn = document.getElementById('hintBtn');
+  btn.innerText = `هینت (${hintsRemaining})`;
+  btn.disabled = hintsRemaining <= 0;
+}
+
+function endGame(win){
+  const message=document.getElementById("message");
+  if(win) message.innerHTML=' آفرین! درست حدس زدی<br>معنی: اختلال / باگ ';
+  else message.innerHTML=` بازی تمام شد!<br>کلمه: ${target}<br>معنی: اختلال / باگ `;
+}
+
+function renderBoard(currentGuess){
+  const board=document.getElementById('board');
+  board.innerHTML='';
+  attempts.forEach(g=>{
+    const row=document.createElement('div'); row.className='row';
+    const targetLetters = target.split('');
+    const guessLetters = g.split('');
+    guessLetters.forEach((letter,i)=>{
+      const cell=document.createElement('div'); cell.className='cell'; cell.textContent=letter;
+      row.appendChild(cell);
+    });
+    board.appendChild(row);
+  });
+  // اعمال رنگ‌ها با توجه به تعداد
+  attempts.forEach((g,idx)=>{
+    const row = board.children[idx];
+    let targetCopy = target.split('');
+    Array.from(row.children).forEach((cell,i)=>{
+      if(cell.textContent === target[i]){ cell.classList.add('green'); targetCopy[i] = null; }
+    });
+    Array.from(row.children).forEach((cell,i)=>{
+      if(!cell.classList.contains('green')){
+        const index = targetCopy.indexOf(cell.textContent);
+        if(index !== -1){ cell.classList.add('yellow'); targetCopy[index] = null; }
+        else { cell.classList.add('gray'); }
+      }
+    });
+  });
+}
+</script>
+
+</body>
+</html>
